@@ -1,0 +1,48 @@
+name: Publicar modelo
+on:
+  workflow_dispatch:
+  push:
+    paths: ['.github/workflows/publicar.yml']
+permissions:
+  contents: write
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Baixar e conferir
+        run: |
+          base=https://huggingface.co/mobiuslabsgmbh/faster-whisper-large-v3-turbo/resolve/0a363e9161cbc7ed1431c9597a8ceaf0c4f78fcf
+          for f in config.json preprocessor_config.json tokenizer.json vocabulary.json model.bin; do
+            curl -fL --retry 5 --retry-delay 30 -o "$f" "$base/$f"
+          done
+          echo "e76620f83d5f5b69efd3d87e3dc180c1bd21df9fbebacfd4335e5e1efcc018da  model.bin" | sha256sum -c
+      - name: Publicar
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cat > LICENSE <<'FIM'
+          MIT License
+
+          Copyright (c) 2022 OpenAI
+
+          Permission is hereby granted, free of charge, to any person obtaining a copy
+          of this software and associated documentation files (the "Software"), to deal
+          in the Software without restriction, including without limitation the rights
+          to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+          copies of the Software, and to permit persons to whom the Software is
+          furnished to do so, subject to the following conditions:
+
+          The above copyright notice and this permission notice shall be included in all
+          copies or substantial portions of the Software.
+
+          THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+          IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+          FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+          AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+          LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+          OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+          SOFTWARE.
+          FIM
+          gh release create transcricao-v1 config.json preprocessor_config.json tokenizer.json vocabulary.json model.bin LICENSE \
+            --repo "$GITHUB_REPOSITORY" --title "Modelo de transcricao v1" \
+            --notes "Copia sem alteracoes de mobiuslabsgmbh/faster-whisper-large-v3-turbo (Hugging Face), conversao do Whisper large-v3-turbo da OpenAI. Licenca MIT."
